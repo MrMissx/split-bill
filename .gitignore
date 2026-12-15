@@ -22,3 +22,7 @@ vite.config.ts.timestamp-*
 
 # Lode
 lode/tmp/
+
+# Cloudflare Workers
+.wrangler/
+.dev.vars

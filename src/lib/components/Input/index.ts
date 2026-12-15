@@ -1,4 +1,4 @@
-import Root from "./input.svelte"
+import Component from "./Component.svelte"
 
 export type FormInputEvent<T extends Event = Event> = T & {
 	currentTarget: EventTarget & HTMLInputElement
@@ -22,8 +22,4 @@ export type InputEvents = {
 	wheel: FormInputEvent<WheelEvent>
 }
 
-export {
-	Root,
-	//
-	Root as Input
-}
+export { Component as Input }

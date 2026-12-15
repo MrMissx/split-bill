@@ -2,7 +2,7 @@
 	import { biling } from "$lib/store"
 	import { calculateTotals } from "$lib/billing/calculate"
 	import SaveToClipboard from "@component/SaveToClipboard"
-	import { Input } from "@component/ui/input"
+	import { Input } from "@component/Input"
 	import { onMount } from "svelte"
 
 	interface Props {
@@ -38,7 +38,7 @@
 <Input class="mb-5" bind:value={title} placeholder="Input bill title" />
 <figure id="receipt" class="overflow-hidden rounded-lg border bg-white p-5 shadow-xl">
 	<h1 class="text-center text-3xl font-bold">{title ?? "Receipt"}</h1>
-	<p class="w-full text-center text-muted-foreground text-sm">
+	<p class="w-full text-center text-sm text-muted-foreground">
 		{String(time.getHours()).padStart(2, "0")}:{String(time.getMinutes()).padStart(2, "0")}
 		{time.toDateString()}
 	</p>
@@ -80,7 +80,7 @@
 				<table class="w-full table-auto border-spacing-y-3">
 					<tbody class="text-sm">
 						<tr class="pb-5 text-lg font-bold">
-							<td class="text-left text-ellipsis overflow-hidden max-w-min">{people.name}</td>
+							<td class="max-w-min overflow-hidden text-ellipsis text-left">{people.name}</td>
 							<td class="text-right">
 								{IdrFormat.format(people.total)}
 							</td>
@@ -104,11 +104,11 @@
 							<td class="text-left">Subtotal</td>
 							<td class="text-right">{IdrFormat.format(people.subTotal)}</td>
 						</tr>
-						<tr class="text-muted-foreground text-sm">
+						<tr class="text-sm text-muted-foreground">
 							<td class="text-left">Service</td>
 							<td class="text-right">{IdrFormat.format(people.service)}</td>
 						</tr>
-						<tr class="text-muted-foreground text-sm">
+						<tr class="text-sm text-muted-foreground">
 							<td class="text-left">Discount</td>
 							<td class="text-right text-green-600">{IdrFormat.format(people.discount)}</td>
 						</tr>
