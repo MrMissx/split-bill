@@ -15,6 +15,7 @@
 	import { billing } from "$lib/store"
 	import { receiptToBilling, scanReceipt } from "$lib/receipt-ocr"
 	import { toast } from "$lib/toast.svelte"
+	import { onMount } from "svelte"
 
 	let discount: number | undefined = $state()
 	let services: number | undefined = $state()
@@ -22,6 +23,11 @@
 	let scanning = $state(false)
 	let cameraInput: HTMLInputElement
 	let galleryInput: HTMLInputElement
+	let mobile = $state(false)
+
+	onMount(() => {
+		mobile = window.matchMedia("(pointer: coarse)").matches
+	})
 
 	async function handleReceipt(event: Event) {
 		const input = event.currentTarget as HTMLInputElement
@@ -49,26 +55,30 @@
 >
 	<section class="w-full space-y-5">
 		<div class="flex w-full max-w-sm flex-wrap gap-2">
-			<Button
-				disabled={scanning}
-				class={scanning ? "animate-pulse" : ""}
-				onclick={() => cameraInput.click()}
-			>
-				<MdiCamera class="mr-2 h-4 w-4" />
-				{scanning ? "Scanning…" : "Take Photo"}
-			</Button>
+			{#if mobile}
+				<Button
+					disabled={scanning}
+					class={scanning ? "animate-pulse" : ""}
+					onclick={() => cameraInput.click()}
+				>
+					<MdiCamera class="mr-2 h-4 w-4" />
+					{scanning ? "Scanning…" : "Take Photo"}
+				</Button>
+			{/if}
 			<Button disabled={scanning} onclick={() => galleryInput.click()}>
 				<MdiImage class="mr-2 h-4 w-4" />
 				Upload Photo
 			</Button>
-			<input
-				bind:this={cameraInput}
-				type="file"
-				accept="image/*"
-				capture="environment"
-				class="hidden"
-				onchange={handleReceipt}
-			/>
+			{#if mobile}
+				<input
+					bind:this={cameraInput}
+					type="file"
+					accept="image/*"
+					capture="environment"
+					class="hidden"
+					onchange={handleReceipt}
+				/>
+			{/if}
 			<input
 				bind:this={galleryInput}
 				type="file"
