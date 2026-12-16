@@ -9,6 +9,7 @@
 	import MdiDeliveryDining from "~icons/mdi/delivery-dining"
 	import MdiPersonOff from "~icons/mdi/person-off"
 	import MdiCamera from "~icons/mdi/camera"
+	import MdiImage from "~icons/mdi/image"
 
 	import Receipt from "@component/Receipt"
 	import { billing } from "$lib/store"
@@ -19,7 +20,8 @@
 	let services: number | undefined = $state()
 	let title = $state("")
 	let scanning = $state(false)
-	let receiptInput: HTMLInputElement
+	let cameraInput: HTMLInputElement
+	let galleryInput: HTMLInputElement
 
 	async function handleReceipt(event: Event) {
 		const input = event.currentTarget as HTMLInputElement
@@ -50,13 +52,25 @@
 			<Button
 				disabled={scanning}
 				class={scanning ? "animate-pulse" : ""}
-				onclick={() => receiptInput.click()}
+				onclick={() => cameraInput.click()}
 			>
 				<MdiCamera class="mr-2 h-4 w-4" />
-				{scanning ? "Scanning…" : "Scan Receipt"}
+				{scanning ? "Scanning…" : "Take Photo"}
+			</Button>
+			<Button disabled={scanning} onclick={() => galleryInput.click()}>
+				<MdiImage class="mr-2 h-4 w-4" />
+				Upload Photo
 			</Button>
 			<input
-				bind:this={receiptInput}
+				bind:this={cameraInput}
+				type="file"
+				accept="image/*"
+				capture="environment"
+				class="hidden"
+				onchange={handleReceipt}
+			/>
+			<input
+				bind:this={galleryInput}
 				type="file"
 				accept="image/*"
 				class="hidden"
