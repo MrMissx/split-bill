@@ -17,12 +17,24 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const body = new FormData()
 	body.append("data", file, file.name || "receipt.jpg")
 
-	const upstream = await fetch(WEBHOOK, {
-		method: "POST",
-		headers: { "x-ocr-secret": secret },
-		body
-	})
-	if (!upstream.ok) return json({ error: "OCR upstream failed" }, { status: 502 })
+	let upstream: Response
+	try {
+		upstream = await fetch(WEBHOOK, {
+			method: "POST",
+			headers: { "x-ocr-secret": secret },
+			body
+		})
+	} catch (error) {
+		console.error("ocr fetch failed", error)
+		return json({ error: `OCR upstream unreachable: ${error}` }, { status: 502 })
+	}
+	if (!upstream.ok)
+		return json({ error: `OCR upstream failed: ${upstream.status}` }, { status: 502 })
 
-	return json(await upstream.json())
+	try {
+		return json(await upstream.json())
+	} catch (error) {
+		console.error("ocr parse failed", error)
+		return json({ error: `OCR bad response: ${error}` }, { status: 502 })
+	}
 }
