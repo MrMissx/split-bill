@@ -1,13 +1,11 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from "svelte/elements"
-	import type { InputEvents } from "./index.js"
 	import { cn } from "$lib/utils.js"
 
 	type $$Props = HTMLInputAttributes & {
 		startAdornment?: string | null
 		endAdornment?: string | null
 	}
-	type $$Events = InputEvents
 
 	let className: $$Props["class"] = undefined
 	export let value: $$Props["value"] = undefined

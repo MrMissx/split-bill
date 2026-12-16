@@ -16,6 +16,7 @@ personDisc   = -allocate(discount, weights)[i]
 `allocate` is a largest-remainder allocator: floor each `total * weight / sum`, then hand the leftover units to the largest fractional parts. Receipt amounts are whole IDR, so per-person values must sum **exactly** to the grand total. Plain `grandTotal * share` does not: on subtotal 200_000 with a 10_000 fee it printed 69_999 + 70_000 + 70_000 = 209_999 against a 210_000 header.
 
 ## Invariants
+
 - `sum(people.total) === grandTotal`, always. Same for `service` and `discount`.
 - All per-person amounts are integers; `allocate` returns whole units, no cents.
 - Discount is clamped to the subtotal, so `grandTotal >= 0` and no person total is negative.
@@ -39,6 +40,7 @@ flowchart LR
 ```
 
 ## Lesson
+
 Per-person totals include fee and discount proportionally, so a payer's total can differ from their item subtotal. The receipt shows both. Rounding is allocated, not per-person computed — never reintroduce `grandTotal * share`.
 
 Related: [state-store.md](state-store.md), [../ui/receipt-export.md](../ui/receipt-export.md), [../practices.md](../practices.md).

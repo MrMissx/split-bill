@@ -8,5 +8,6 @@
   - [billing/split-calculation.md](billing/split-calculation.md) - the `calculateTotals` module: subtotal, allocation, clamping
 - [ui/summary.md](ui/summary.md) - routes and components
   - [ui/receipt-export.md](ui/receipt-export.md) - Copy Bill PNG export
+- [deploy.md](deploy.md) - Cloudflare Workers build and deploy
 - [plans/roadmap.md](plans/roadmap.md) - open TODOs and known issues
 - `tmp/` - git-ignored session scraps (not indexed)

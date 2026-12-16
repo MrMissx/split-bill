@@ -1,38 +1,26 @@
-# create-svelte
+# SplitBill
 
-Everything you need to build a Svelte project, powered by [`create-svelte`](https://github.com/sveltejs/kit/tree/main/packages/create-svelte).
+Split a shared bill fairly among friends: add payers and items (IDR), set a global discount and service fee, get a live receipt with proportional shares, then "Copy Bill" to copy the receipt as a PNG.
 
-## Creating a project
+Client-only SvelteKit 2 + Svelte 5 app. No backend, no persistence.
 
-If you're seeing this, you've probably already done this step. Congrats!
-
-```bash
-# create a new project in the current directory
-npx sv create
-
-# create a new project in my-app
-npx sv create my-app
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+## Develop
 
 ```bash
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+bun install
+bun run dev        # vite dev
+bun run check      # svelte-check
+bun run test       # node --test
+bun run lint       # prettier + eslint
 ```
 
-## Building
+## Deploy
 
-To create a production version of your app:
+Runs as a Cloudflare Worker with static assets (see `wrangler.jsonc`, `lode/deploy.md`).
 
 ```bash
-npm run build
+bun run build
+bun x wrangler deploy
 ```
 
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+Project memory lives in `lode/` — read `lode/lode-map.md` first.

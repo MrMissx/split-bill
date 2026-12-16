@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Input } from "$lib/components/ui/input"
-	import { Button } from "@component/ui/button"
+	import { Input } from "@component/Input"
+	import { Button } from "@component/Button"
 	import MdiPerson from "~icons/mdi/person"
 	import MdiBasket from "~icons/mdi/basket"
 	import MdiTrashCanOutline from "~icons/mdi/trash-can-outline"
@@ -40,7 +40,7 @@
 				<div class="flex items-start gap-3">
 					<MdiBasket class="h-7 w-7" />
 					<div class="w-full space-y-3">
-						{#each payer.bills as _, billIndex}
+						{#each payer.bills.keys() as billIndex}
 							<div class="flex items-center gap-1.5">
 								<div class="flex-grow space-y-1">
 									<Input

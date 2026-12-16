@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Toaster } from "@component/ui/sonner"
+	import { Toaster } from "@component/Toast"
 	import "../app.css"
 	import Footer from "@layouts/Footer"
 	import Header from "@layouts/Header"
@@ -30,8 +30,8 @@
 
 <style>
 	#content {
-		background-image: radial-gradient(#ddd 1px, transparent 1px),
-			radial-gradient(#ddd 1px, transparent 1px);
+		background-image:
+			radial-gradient(#ddd 1px, transparent 1px), radial-gradient(#ddd 1px, transparent 1px);
 		background-position:
 			0 0,
 			25px 25px;

@@ -13,11 +13,13 @@ export const biling = {
 ```
 
 ## Invariants
+
 - Each new payer starts with one item. UI blocks removing the last item.
 - Default item names are `Item <n>`, n = current length + 1. Names are not unique after removals.
 - Price `null` = unset.
 
 ## Note
+
 `addItem` mutates the existing payer's `bills` in place, then returns a new outer array. Svelte reactivity fires because the outer array is new. Keep this in mind before moving to deep immutability.
 
 ```mermaid

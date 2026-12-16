@@ -2,7 +2,7 @@
 	import MdiCamera from "~icons/mdi/camera"
 
 	import domtoimage from "dom-to-image"
-	import { toast } from "svelte-sonner"
+	import { toast } from "$lib/toast.svelte"
 
 	const onSave = async () => {
 		const node = document.getElementById("receipt")
@@ -13,7 +13,7 @@
 					"image/png": blob
 				})
 			])
-			toast("Receipt copied to clipboard", {})
+			toast.show("Receipt copied to clipboard")
 		}
 	}
 </script>
