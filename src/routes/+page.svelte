@@ -54,19 +54,19 @@
 	class="container mx-auto flex flex-col space-y-20 py-10 sm:px-6 md:flex-row md:space-y-0 lg:px-8"
 >
 	<section class="w-full space-y-5">
-		<div class="flex w-full max-w-sm flex-wrap gap-2">
+		<div class="flex w-full max-w-sm gap-2">
 			{#if mobile}
 				<Button
 					disabled={scanning}
-					class={scanning ? "animate-pulse" : ""}
+					class="flex-1 px-3 {scanning ? 'animate-pulse' : ''}"
 					onclick={() => cameraInput?.click()}
 				>
-					<MdiCamera class="mr-2 h-4 w-4" />
+					<MdiCamera class="mr-1.5 h-4 w-4" />
 					{scanning ? "Scanning…" : "Take Receipts"}
 				</Button>
 			{/if}
-			<Button disabled={scanning} onclick={() => galleryInput?.click()}>
-				<MdiImage class="mr-2 h-4 w-4" />
+			<Button class="flex-1 px-3" disabled={scanning} onclick={() => galleryInput?.click()}>
+				<MdiImage class="mr-1.5 h-4 w-4" />
 				Upload Receipts
 			</Button>
 			{#if mobile}
