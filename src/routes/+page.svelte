@@ -9,17 +9,25 @@
 	import MdiDeliveryDining from "~icons/mdi/delivery-dining"
 	import MdiPersonOff from "~icons/mdi/person-off"
 	import MdiCamera from "~icons/mdi/camera"
+	import MdiImage from "~icons/mdi/image"
 
 	import Receipt from "@component/Receipt"
 	import { billing } from "$lib/store"
 	import { receiptToBilling, scanReceipt } from "$lib/receipt-ocr"
 	import { toast } from "$lib/toast.svelte"
+	import { onMount } from "svelte"
 
 	let discount: number | undefined = $state()
 	let services: number | undefined = $state()
 	let title = $state("")
 	let scanning = $state(false)
-	let receiptInput: HTMLInputElement
+	let cameraInput = $state<HTMLInputElement>()
+	let galleryInput = $state<HTMLInputElement>()
+	let mobile = $state(false)
+
+	onMount(() => {
+		mobile = window.matchMedia("(pointer: coarse)").matches
+	})
 
 	async function handleReceipt(event: Event) {
 		const input = event.currentTarget as HTMLInputElement
@@ -46,20 +54,35 @@
 	class="container mx-auto flex flex-col space-y-20 py-10 sm:px-6 md:flex-row md:space-y-0 lg:px-8"
 >
 	<section class="w-full space-y-5">
-		<div class="flex w-full max-w-sm flex-wrap gap-2">
-			<Button
-				disabled={scanning}
-				class={scanning ? "animate-pulse" : ""}
-				onclick={() => receiptInput.click()}
-			>
-				<MdiCamera class="mr-2 h-4 w-4" />
-				{scanning ? "Scanning…" : "Scan Receipt"}
+		<div class="flex w-full max-w-sm gap-2">
+			{#if mobile}
+				<Button
+					disabled={scanning}
+					class="flex-1 px-3 {scanning ? 'animate-pulse' : ''}"
+					onclick={() => cameraInput?.click()}
+				>
+					<MdiCamera class="mr-1.5 h-4 w-4" />
+					{scanning ? "Scanning…" : "Take Receipts"}
+				</Button>
+			{/if}
+			<Button class="flex-1 px-3" disabled={scanning} onclick={() => galleryInput?.click()}>
+				<MdiImage class="mr-1.5 h-4 w-4" />
+				Upload Receipts
 			</Button>
+			{#if mobile}
+				<input
+					bind:this={cameraInput}
+					type="file"
+					accept="image/*"
+					capture="environment"
+					class="hidden"
+					onchange={handleReceipt}
+				/>
+			{/if}
 			<input
-				bind:this={receiptInput}
+				bind:this={galleryInput}
 				type="file"
 				accept="image/*"
-				capture="environment"
 				class="hidden"
 				onchange={handleReceipt}
 			/>

@@ -4,7 +4,7 @@
 
 ## Flow
 
-1. Hidden `<input type="file" accept="image/*" capture="environment">` is triggered by the Scan Receipt button.
+1. Two buttons: **Take Receipts** opens a hidden `<input type="file" accept="image/*" capture="environment">` (camera on mobile), **Upload Receipts** opens a hidden `<input type="file" accept="image/*">` without `capture` (gallery/file picker). Both feed the same `handleReceipt`. Take Receipts (and its input) only renders when `matchMedia("(pointer: coarse)").matches` — coarse pointers get camera + gallery, desktop only sees Upload Receipts.
 2. `scanReceipt()` in `lib/receipt-ocr.ts` downscales to max 1600px edge, encodes JPEG q0.85, posts `multipart/form-data` field `data` to same-origin **`/api/ocr`**.
 3. `src/routes/api/ocr/+server.ts` validates the image (<=10MB), reads `SPLITBILL_OCR_SECRET` from `platform.env`, forwards the form to the n8n webhook with header `x-ocr-secret`.
 4. n8n **OCR Auth** node checks the header; wrong/missing → `401 {"error":"unauthorized"}`, right → vision model + structured output parser → JSON: `payment_to`, `currency`, `items[{name, quantity, unit_price, total_price}]`, `subtotal`, `tax`, `discount`, `total_amount`.
