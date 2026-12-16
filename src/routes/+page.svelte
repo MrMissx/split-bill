@@ -21,8 +21,8 @@
 	let services: number | undefined = $state()
 	let title = $state("")
 	let scanning = $state(false)
-	let cameraInput: HTMLInputElement
-	let galleryInput: HTMLInputElement
+	let cameraInput = $state<HTMLInputElement>()
+	let galleryInput = $state<HTMLInputElement>()
 	let mobile = $state(false)
 
 	onMount(() => {
