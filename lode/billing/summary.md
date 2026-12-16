@@ -1,12 +1,13 @@
 # Billing Domain
 
-Owns payers, items, and all money math. Pure client state, no server.
+Owns people, items, assignments, and all money math. Pure client state, no server.
 
 ```mermaid
 graph TD
-  Payers["payers[]"] --> P1["Payer: name, bills[]"]
-  P1 --> I1["Item: product, price"]
-  Payers --> Calc["derived totals"]
+  People["people[]"] --> P1["Person: id, name"]
+  Items["items[]"] --> I1["Item: id, product, price, assignees[]"]
+  People --> Calc["derived totals"]
+  Items --> Calc
   Calc --> Subtotal
   Calc --> Share
   Share --> Fee

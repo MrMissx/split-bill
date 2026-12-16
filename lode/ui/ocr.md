@@ -1,33 +1,38 @@
 # Receipt OCR
 
-"Scan Receipt" in `+page.svelte` takes a receipt photo and fills the bill: first payer, items, discount, service fee (receipt tax), and title. Sending happens client-side to the n8n workflow **Receipt OCR** (`GujWA2yCL5wCS6xr`).
+"Scan Receipt" in `+page.svelte` takes a receipt photo and fills the items list (title, discount, service fee = receipt tax). It calls our own server route, which calls the n8n workflow **Receipt OCR** (`GujWA2yCL5wCS6xr`) with a shared secret — the webhook is never called from the browser.
 
 ## Flow
 
 1. Hidden `<input type="file" accept="image/*" capture="environment">` is triggered by the Scan Receipt button.
-2. `scanReceipt()` in `lib/receipt-ocr.ts` downscales the image to max 1600px edge, encodes JPEG q0.85, posts `multipart/form-data` field `data` to `https://n8n.mrmisslab.my.id/webhook/31570c57-11c2-42b7-b0d7-0ab6be81871c`.
-3. n8n runs the vision model + structured output parser and responds with JSON: `payment_to`, `currency`, `items[{name, quantity, unit_price, total_price}]`, `subtotal`, `tax`, `discount`, `total_amount`.
-4. `receiptToBilling()` maps it: `payment_to` -> title and payer name, `items[].total_price` (fallback `unit_price * quantity`) -> item price, `tax` -> service fee, `discount` -> discount.
-5. Scan **replaces** the whole payer list with one payer; add people afterwards.
+2. `scanReceipt()` in `lib/receipt-ocr.ts` downscales to max 1600px edge, encodes JPEG q0.85, posts `multipart/form-data` field `data` to same-origin **`/api/ocr`**.
+3. `src/routes/api/ocr/+server.ts` validates the image (<=10MB), reads `SPLITBILL_OCR_SECRET` from `platform.env`, forwards the form to the n8n webhook with header `x-ocr-secret`.
+4. n8n **OCR Auth** node checks the header; wrong/missing → `401 {"error":"unauthorized"}`, right → vision model + structured output parser → JSON: `payment_to`, `currency`, `items[{name, quantity, unit_price, total_price}]`, `subtotal`, `tax`, `discount`, `total_amount`.
+5. `receiptToBilling()` maps: `payment_to` -> title, `items[].total_price` (fallback `unit_price * quantity`) -> item price, `tax` -> service fee, `discount` -> discount.
+6. `billing.setItems()` replaces items (fresh, **unassigned**) and keeps people. Assign items afterwards; receipt stays blocked until every item has an assignee.
 
-The webhook is public (no auth) and reflects `Access-Control-Allow-Origin` for the origin, so no preflight/custom headers are needed. OCR takes ~30s; the button is disabled and reads "Scanning…" meanwhile.
+The secret is a Worker secret (`SPLITBILL_OCR_SECRET`, set with `bun x wrangler secret put`); local dev reads `.dev.vars` (git-ignored). Never prefix it with `VITE_` or import it into client code. In the n8n workflow the same value is a literal on the `OCR Auth` IF node (`{{ $json.headers['x-ocr-secret'] }}`), next to `Webhook` and `OCR Unauthorized` (Respond to Webhook 401). OCR takes ~30s; the button is disabled and reads "Scanning…" meanwhile.
 
 ```mermaid
 sequenceDiagram
   participant P as +page.svelte
   participant OCR as lib/receipt-ocr.ts
+  participant API as /api/ocr (Worker)
   participant N as n8n Receipt OCR
   U->>P: pick/capture photo
   P->>OCR: scanReceipt(file)
   OCR->>OCR: canvas resize + JPEG
-  OCR->>N: POST /webhook/... (form field data)
-  N-->>OCR: parsed JSON
+  OCR->>API: POST /api/ocr (form field data)
+  API->>N: POST /webhook/... + x-ocr-secret
+  N->>N: OCR Auth (IF) -> AI Agent
+  N-->>API: parsed JSON / 401
+  API-->>OCR: JSON
   OCR-->>P: ReceiptData
-  P->>P: receiptToBilling -> biling.set([...])
+  P->>P: receiptToBilling -> billing.setItems([...])
 ```
 
 ## Editing the workflow
 
-The prompt and JSON schema live in the n8n workflow (`AI Agent` system message + `Structured Output Parser`). Field names returned there are consumed by `receiptToBilling`; renaming a field on either side breaks the mapping. Keep the webhook field name `data` unless `scanReceipt` changes too.
+The prompt and JSON schema live in n8n (`AI Agent` system message + `Structured Output Parser`). Field names returned there are consumed by `receiptToBilling`; renaming a field on either side breaks the mapping. Keep the webhook field name `data` and the `x-ocr-secret` header name unless `scanReceipt` / `+server.ts` / the IF node change together. Rotating the secret means updating three places: `.dev.vars`, `wrangler secret put`, and the `OCR Auth` node.
 
 Related: [summary.md](summary.md), [../billing/summary.md](../billing/summary.md).

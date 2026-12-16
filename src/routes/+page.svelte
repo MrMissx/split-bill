@@ -11,7 +11,7 @@
 	import MdiCamera from "~icons/mdi/camera"
 
 	import Receipt from "@component/Receipt"
-	import { biling } from "$lib/store"
+	import { billing } from "$lib/store"
 	import { receiptToBilling, scanReceipt } from "$lib/receipt-ocr"
 	import { toast } from "$lib/toast.svelte"
 
@@ -32,12 +32,7 @@
 			title = parsed.title
 			discount = parsed.discount || undefined
 			services = parsed.service || undefined
-			biling.set([
-				{
-					name: parsed.title || "Receipt",
-					bills: parsed.items.length ? parsed.items : [{ product: "Item 1", price: null }]
-				}
-			])
+			billing.setItems(parsed.items)
 			toast.show("Receipt scanned")
 		} catch {
 			toast.show("Failed to scan receipt")
@@ -51,76 +46,7 @@
 	class="container mx-auto flex flex-col space-y-20 py-10 sm:px-6 md:flex-row md:space-y-0 lg:px-8"
 >
 	<section class="w-full space-y-5">
-		{#each $biling as payer, i}
-			<div class="flex w-full max-w-sm flex-col gap-1.5">
-				<div class="flex items-center gap-[0.640rem]">
-					<MdiPerson class="h-8 w-8" />
-					<div class="flex w-full gap-1.5">
-						<Input type="name" id="name" placeholder="John Doe" bind:value={$biling[i].name} />
-						<Button
-							variant="destructive"
-							class="w-[3.2rem]"
-							size="icon"
-							onclick={() => biling.removePayer(i)}
-						>
-							<MdiPersonOff class="h-5 w-8" />
-						</Button>
-					</div>
-				</div>
-
-				<div class="flex items-start gap-3">
-					<MdiBasket class="h-7 w-7" />
-					<div class="w-full space-y-3">
-						{#each payer.bills.keys() as billIndex}
-							<div class="flex items-center gap-1.5">
-								<div class="flex-grow space-y-1">
-									<Input
-										type="text"
-										id="item"
-										placeholder={`Item ${billIndex + 1}`}
-										bind:value={$biling[i].bills[billIndex].product}
-									/>
-									<Input
-										startAdornment="Rp."
-										type="number"
-										min={0}
-										id="price"
-										placeholder="Price"
-										bind:value={$biling[i].bills[billIndex].price}
-									/>
-								</div>
-								<Button
-									variant="destructive"
-									size="icon"
-									disabled={payer.bills.length === 1}
-									onclick={() => {
-										biling.removeItem(i, billIndex)
-									}}
-								>
-									<MdiTrashCanOutline class="h-4 w-4" />
-								</Button>
-							</div>
-						{/each}
-						<Button
-							size="sm"
-							class="w-full"
-							onclick={() => {
-								biling.addItem(i)
-							}}
-						>
-							<MdiAdd class="h-4 w-4" />
-						</Button>
-						<div
-							data-orientation="horizontal"
-							role="none"
-							class="h-[1.5px] w-full shrink-0 bg-border"
-						></div>
-					</div>
-				</div>
-			</div>
-		{/each}
-		<div class="flex flex-wrap gap-2">
-			<Button onclick={biling.addPayer}>Add Person</Button>
+		<div class="flex w-full max-w-sm flex-wrap gap-2">
 			<Button disabled={scanning} onclick={() => receiptInput.click()}>
 				<MdiCamera class="mr-2 h-4 w-4" />
 				{scanning ? "Scanning…" : "Scan Receipt"}
@@ -133,6 +59,110 @@
 				class="hidden"
 				onchange={handleReceipt}
 			/>
+		</div>
+
+		<div class="flex w-full max-w-sm flex-col gap-1.5">
+			<p class="text-sm font-medium text-muted-foreground">Items</p>
+			{#each $billing.items as item, i (item.id)}
+				<div class="flex items-center gap-1.5">
+					<MdiBasket class="h-7 w-7 shrink-0" />
+					<div class="flex-grow space-y-1">
+						<Input
+							type="text"
+							placeholder={`Item ${i + 1}`}
+							bind:value={$billing.items[i].product}
+						/>
+						<Input
+							startAdornment="Rp."
+							type="number"
+							min={0}
+							placeholder="Price"
+							bind:value={$billing.items[i].price}
+						/>
+					</div>
+					<Button
+						variant="destructive"
+						size="icon"
+						onclick={() => {
+							billing.removeItem(item.id)
+						}}
+					>
+						<MdiTrashCanOutline class="h-4 w-4" />
+					</Button>
+				</div>
+			{/each}
+			<Button size="sm" class="w-full" onclick={() => billing.addItem()}>
+				<MdiAdd class="h-4 w-4" />
+				Add Item
+			</Button>
+		</div>
+
+		<div class="flex w-full max-w-sm flex-col gap-1.5">
+			<p class="text-sm font-medium text-muted-foreground">People</p>
+			{#each $billing.people as person, i (person.id)}
+				<div class="flex items-center gap-1.5">
+					<MdiPerson class="h-8 w-8 shrink-0" />
+					<div class="flex-grow">
+						<Input type="name" placeholder="John Doe" bind:value={$billing.people[i].name} />
+					</div>
+					<Button
+						variant="destructive"
+						size="icon"
+						onclick={() => {
+							billing.removePerson(person.id)
+						}}
+					>
+						<MdiPersonOff class="h-5 w-8" />
+					</Button>
+				</div>
+			{/each}
+			<Button size="sm" class="w-full" onclick={() => billing.addPerson()}>
+				<MdiAdd class="h-4 w-4" />
+				Add Person
+			</Button>
+		</div>
+
+		<div data-orientation="horizontal" role="none" class="h-[2px] w-full shrink-0 bg-border"></div>
+
+		<div class="flex w-full max-w-sm flex-col gap-2">
+			<p class="text-sm font-medium text-muted-foreground">Assign items</p>
+			{#if $billing.items.length === 0}
+				<p class="text-xs text-muted-foreground">Add items first.</p>
+			{/if}
+			{#each $billing.items as item (item.id)}
+				<div
+					class="space-y-2 rounded-md border p-3 {item.assignees.length === 0
+						? 'border-amber-500'
+						: ''}"
+				>
+					<div class="flex items-center justify-between gap-2 text-sm">
+						<span class="truncate">{item.product || "Untitled"}</span>
+						<span class="shrink-0 text-muted-foreground">{item.price ?? 0}</span>
+					</div>
+					{#if $billing.people.length === 0}
+						<p class="text-xs text-muted-foreground">Add people first.</p>
+					{:else}
+						<div class="flex flex-wrap gap-1.5">
+							{#each $billing.people as person (person.id)}
+								{@const active = item.assignees.includes(person.id)}
+								<button
+									type="button"
+									aria-pressed={active}
+									class="rounded-full border px-3 py-1 text-xs transition-colors {active
+										? 'bg-primary text-primary-foreground'
+										: 'bg-background hover:bg-accent'}"
+									onclick={() => billing.toggleAssignee(item.id, person.id)}
+								>
+									{person.name || "Unnamed"}
+								</button>
+							{/each}
+						</div>
+					{/if}
+					{#if item.assignees.length === 0}
+						<p class="text-xs text-amber-600">Unassigned</p>
+					{/if}
+				</div>
+			{/each}
 		</div>
 
 		<div data-orientation="horizontal" role="none" class="h-[2px] w-full shrink-0 bg-border"></div>

@@ -1,6 +1,4 @@
-import type { ItemSchema } from "$lib/store"
-
-const WEBHOOK = "https://n8n.mrmisslab.my.id/webhook/31570c57-11c2-42b7-b0d7-0ab6be81871c"
+const OCR_ENDPOINT = "/api/ocr"
 const MAX_EDGE = 1600
 
 export interface ReceiptItem {
@@ -37,12 +35,12 @@ const toBlob = (file: Blob): Promise<Blob> =>
 		}, reject)
 	})
 
-/** Sends a receipt photo to the n8n Receipt OCR workflow and returns its parsed fields. */
+/** Sends a receipt photo to our /api/ocr proxy (which calls n8n with the shared secret). */
 export async function scanReceipt(file: File): Promise<ReceiptData> {
 	const body = new FormData()
 	body.append("data", await toBlob(file), "receipt.jpg")
 
-	const response = await fetch(WEBHOOK, { method: "POST", body })
+	const response = await fetch(OCR_ENDPOINT, { method: "POST", body })
 	if (!response.ok) throw new Error(`OCR failed: ${response.status}`)
 	return response.json()
 }
@@ -51,7 +49,7 @@ export interface ParsedReceipt {
 	title: string
 	discount: number
 	service: number
-	items: ItemSchema[]
+	items: { product: string; price: number }[]
 }
 
 // ponytail: tax is folded into the app's single service-fee field, and all receipt
