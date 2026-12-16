@@ -34,7 +34,14 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	try {
 		return json(await upstream.json())
 	} catch (error) {
+		const text = await upstream
+			.clone()
+			.text()
+			.catch(() => "")
 		console.error("ocr parse failed", error)
-		return json({ error: `OCR bad response: ${error}` }, { status: 502 })
+		return json(
+			{ error: `OCR bad response: ${error}`, status: upstream.status, body: text.slice(0, 300) },
+			{ status: 502 }
+		)
 	}
 }
