@@ -1,22 +1,25 @@
 # Receipt Export
 
-`SaveToClipboard` finds `#receipt` in the DOM, renders it with `dom-to-image` `toBlob`, writes a `ClipboardItem` with `image/png`, and shows a toast via `toast.show()` from `lib/toast.svelte.ts`.
+`SaveToClipboard` finds `#receipt` in the DOM, renders it with `dom-to-image` `toBlob`, awaits the clipboard write, animates the receipt (Web Animations API squash + flash, does not touch CSS animations), switches the button to "Copied" for 1.6s, and shows a toast via `toast.show()` from `lib/toast.svelte.ts`. Failures show "Failed to copy receipt".
 
 ```ts
 const node = document.getElementById("receipt")
 const blob = await domtoimage.toBlob(node)
-navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
-toast.show("Receipt copied to clipboard")
+await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
+node.animate(
+	[
+		{ transform: "scale(1)" },
+		{ transform: "scale(0.97)", filter: "brightness(1.4)" },
+		{ transform: "scale(1)" }
+	],
+	420
+)
 ```
 
 ## Invariants
 
 - Export targets the element with id `receipt`. Renaming that id breaks export.
 - Export captures whatever is rendered, so the receipt must stay in the DOM.
-
-## Known gaps
-
-- Clipboard write promise is not awaited. Success toast shows even if the write fails.
 
 ```mermaid
 sequenceDiagram
