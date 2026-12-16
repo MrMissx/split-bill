@@ -8,10 +8,10 @@
 	interface Props {
 		discount: number | undefined
 		services: number | undefined
+		title?: string
 	}
 
-	const { discount, services }: Props = $props()
-	let title = $state()
+	let { discount, services, title = $bindable("") }: Props = $props()
 	let time = $state(new Date())
 
 	onMount(() => {
@@ -37,7 +37,7 @@
 
 <Input class="mb-5" bind:value={title} placeholder="Input bill title" />
 <figure id="receipt" class="overflow-hidden rounded-lg border bg-white p-5 shadow-xl">
-	<h1 class="text-center text-3xl font-bold">{title ?? "Receipt"}</h1>
+	<h1 class="text-center text-3xl font-bold">{title || "Receipt"}</h1>
 	<p class="w-full text-center text-sm text-muted-foreground">
 		{String(time.getHours()).padStart(2, "0")}:{String(time.getMinutes()).padStart(2, "0")}
 		{time.toDateString()}

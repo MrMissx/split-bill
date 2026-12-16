@@ -8,12 +8,43 @@
 	import MdiDiscount from "~icons/mdi/discount"
 	import MdiDeliveryDining from "~icons/mdi/delivery-dining"
 	import MdiPersonOff from "~icons/mdi/person-off"
+	import MdiCamera from "~icons/mdi/camera"
 
 	import Receipt from "@component/Receipt"
 	import { biling } from "$lib/store"
+	import { receiptToBilling, scanReceipt } from "$lib/receipt-ocr"
+	import { toast } from "$lib/toast.svelte"
 
 	let discount: number | undefined = $state()
 	let services: number | undefined = $state()
+	let title = $state("")
+	let scanning = $state(false)
+	let receiptInput: HTMLInputElement
+
+	async function handleReceipt(event: Event) {
+		const input = event.currentTarget as HTMLInputElement
+		const file = input.files?.[0]
+		input.value = ""
+		if (!file) return
+		scanning = true
+		try {
+			const parsed = receiptToBilling(await scanReceipt(file))
+			title = parsed.title
+			discount = parsed.discount || undefined
+			services = parsed.service || undefined
+			biling.set([
+				{
+					name: parsed.title || "Receipt",
+					bills: parsed.items.length ? parsed.items : [{ product: "Item 1", price: null }]
+				}
+			])
+			toast.show("Receipt scanned")
+		} catch {
+			toast.show("Failed to scan receipt")
+		} finally {
+			scanning = false
+		}
+	}
 </script>
 
 <div
@@ -88,7 +119,21 @@
 				</div>
 			</div>
 		{/each}
-		<Button onclick={biling.addPayer}>Add Person</Button>
+		<div class="flex flex-wrap gap-2">
+			<Button onclick={biling.addPayer}>Add Person</Button>
+			<Button disabled={scanning} onclick={() => receiptInput.click()}>
+				<MdiCamera class="mr-2 h-4 w-4" />
+				{scanning ? "Scanning…" : "Scan Receipt"}
+			</Button>
+			<input
+				bind:this={receiptInput}
+				type="file"
+				accept="image/*"
+				capture="environment"
+				class="hidden"
+				onchange={handleReceipt}
+			/>
+		</div>
 
 		<div data-orientation="horizontal" role="none" class="h-[2px] w-full shrink-0 bg-border"></div>
 
@@ -117,6 +162,6 @@
 		</div>
 	</section>
 	<section class="w-full md:px-5">
-		<Receipt {discount} {services} />
+		<Receipt {discount} {services} bind:title />
 	</section>
 </div>
