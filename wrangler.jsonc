@@ -3,6 +3,8 @@
 	"name": "split-bill",
 	"main": ".svelte-kit/cloudflare/_worker.js",
 	"compatibility_date": "2026-12-15",
+	"routes": [{ "pattern": "splitbill.mrmiss.dev", "custom_domain": true }],
+	"workers_dev": true,
 	"assets": {
 		"directory": ".svelte-kit/cloudflare",
 		"binding": "ASSETS"
