@@ -59,13 +59,13 @@
 				<Button
 					disabled={scanning}
 					class={scanning ? "animate-pulse" : ""}
-					onclick={() => cameraInput.click()}
+					onclick={() => cameraInput?.click()}
 				>
 					<MdiCamera class="mr-2 h-4 w-4" />
 					{scanning ? "Scanning…" : "Take Photo"}
 				</Button>
 			{/if}
-			<Button disabled={scanning} onclick={() => galleryInput.click()}>
+			<Button disabled={scanning} onclick={() => galleryInput?.click()}>
 				<MdiImage class="mr-2 h-4 w-4" />
 				Upload Photo
 			</Button>
