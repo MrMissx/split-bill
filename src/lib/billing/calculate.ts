@@ -2,7 +2,7 @@ import type { BillingSchema } from "$lib/store"
 
 export interface PersonTotal {
 	name: string
-	items: { product: string; price: number }[]
+	items: { product: string; price: number; shared: number }[]
 	subTotal: number
 	discount: number
 	service: number
@@ -10,15 +10,13 @@ export interface PersonTotal {
 }
 
 export interface BillingTotals {
+	complete: boolean
 	discount: number
 	subtotal: number
 	service: number
 	grandTotal: number
 	people: PersonTotal[]
 }
-
-const sumItems = (bills: BillingSchema["bills"]): number =>
-	bills.reduce((acc, bill) => acc + Math.max(bill.price ?? 0, 0), 0)
 
 // ponytail: largest remainder allocator. Keeps whole-IDR amounts summing exactly to
 // `total`. Ceiling: O(n log n) per call, fine for a bill. Upgrade path: none needed.
@@ -38,36 +36,59 @@ const allocate = (total: number, weights: number[]): number[] => {
 }
 
 export const calculateTotals = (
-	payers: BillingSchema[],
+	bill: BillingSchema,
 	discountInput: number | undefined,
 	serviceInput: number | undefined
 ): BillingTotals => {
-	const subtotal = payers.reduce((acc, payer) => acc + sumItems(payer.bills), 0)
+	const personIds = new Set(bill.people.map((person) => person.id))
+	const items = bill.items.map((item) => ({
+		product: item.product,
+		price: Math.max(item.price ?? 0, 0),
+		assignees: [...new Set(item.assignees)].filter((id) => personIds.has(id))
+	}))
+
+	const subtotal = items.reduce((acc, item) => acc + item.price, 0)
+	const complete = items.every((item) => item.assignees.length > 0)
+
+	// Split each item evenly among its assignees, then roll shares up per person.
+	const perPerson = new Map<string, { product: string; price: number; shared: number }[]>()
+	const personSubtotals = new Map<string, number>(bill.people.map((person) => [person.id, 0]))
+	for (const item of items) {
+		const shares = allocate(
+			item.price,
+			item.assignees.map(() => 1)
+		)
+		item.assignees.forEach((personId, index) => {
+			const entries = perPerson.get(personId) ?? []
+			entries.push({ product: item.product, price: shares[index], shared: item.assignees.length })
+			perPerson.set(personId, entries)
+			personSubtotals.set(personId, (personSubtotals.get(personId) ?? 0) + shares[index])
+		})
+	}
+
 	// Clamp: a discount can never push the grand total below zero, and blank input is not -0.
 	const discount = Math.min(Math.abs(discountInput || 0), subtotal)
 	const service = Math.abs(serviceInput || 0)
 	const grandTotal = subtotal - discount + service
 
-	// Subtotal 0 means every payer weighs the same instead of dividing by zero.
-	const personSubtotals = payers.map((payer) => sumItems(payer.bills))
-	const weights = subtotal > 0 ? personSubtotals : payers.map(() => 1)
+	// Subtotal 0 means every person weighs the same instead of dividing by zero.
+	const weights = bill.people.map((person) => personSubtotals.get(person.id) ?? 0)
+	const effectiveWeights = weights.some((weight) => weight > 0) ? weights : bill.people.map(() => 1)
 
-	const discountShares = allocate(discount, weights)
-	const serviceShares = allocate(service, weights)
-	const totalShares = allocate(grandTotal, weights)
+	const discountShares = allocate(discount, effectiveWeights)
+	const serviceShares = allocate(service, effectiveWeights)
+	const totalShares = allocate(grandTotal, effectiveWeights)
 
 	return {
+		complete,
 		discount,
 		subtotal,
 		service,
 		grandTotal,
-		people: payers.map((payer, index) => ({
-			name: payer.name,
-			items: payer.bills.map((bill) => ({
-				product: bill.product,
-				price: Math.max(bill.price ?? 0, 0)
-			})),
-			subTotal: personSubtotals[index],
+		people: bill.people.map((person, index) => ({
+			name: person.name,
+			items: perPerson.get(person.id) ?? [],
+			subTotal: personSubtotals.get(person.id) ?? 0,
 			// `|| 0` normalises -0, which Intl.NumberFormat renders as "-Rp 0".
 			discount: -discountShares[index] || 0,
 			service: serviceShares[index],

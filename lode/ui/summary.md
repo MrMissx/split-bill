@@ -4,12 +4,12 @@ Routes: `src/routes/+layout.svelte` (Toaster, Header, Footer, SEO head) and `src
 
 Components:
 
-- `lib/components/Receipt`: live receipt. Holds no math — delegates to `calculateTotals` and renders `totals`. Owns only the title and clock (`$state`, `onMount` interval).
+- `lib/components/Receipt`: live receipt. Holds no math — delegates to `calculateTotals` and renders `totals`. Owns only the clock (`$state`, `onMount` interval); title is a bindable prop owned by +page.svelte.
 - `lib/components/SaveToClipboard`: "Copy Bill" button.
 - `lib/components/Button`, `Input`, `Toast`: local native components (`Component.svelte` + `index.ts`). Toast state lives in `lib/toast.svelte.ts`.
 - `lib/layouts/Header`, `lib/layouts/Footer`.
 
-Page-local state: `discount` and `services` are `$state` in +page.svelte, passed as props to Receipt. Numeric inputs carry `min={0}`, and `calculateTotals` clamps again so a pasted or typed negative still cannot produce a negative receipt.
+Editor flow: Items (name, price) -> People -> Assign chips per item (toggle, multi-assign) -> discount/service. Receipt is blocked (placeholder, no Copy Bill) until every item has at least one assignee. Page-local state: `discount`, `services`, `title` are `$state` in +page.svelte; passed/bound to Receipt. Scan Receipt fills items/discount/service/title from OCR ([ocr.md](ocr.md)). Numeric inputs carry `min={0}`, and `calculateTotals` clamps again so a pasted or typed negative still cannot produce a negative receipt.
 
 ```mermaid
 graph TD
@@ -21,4 +21,4 @@ graph TD
   Receipt --> SaveToClipboard
 ```
 
-Related: [receipt-export.md](receipt-export.md), [../billing/summary.md](../billing/summary.md), [../practices.md](../practices.md).
+Related: [ocr.md](ocr.md), [receipt-export.md](receipt-export.md), [../billing/summary.md](../billing/summary.md), [../practices.md](../practices.md).

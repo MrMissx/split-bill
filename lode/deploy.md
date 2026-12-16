@@ -7,10 +7,11 @@ Target: Cloudflare Workers with Static Assets via `@sveltejs/adapter-cloudflare`
 - `wrangler.jsonc`: worker `split-bill`, `main` = `.svelte-kit/cloudflare/_worker.js`, `assets.directory` = `.svelte-kit/cloudflare`, `assets.binding` = `ASSETS`, route `splitbill.mrmiss.dev` as a custom domain, `workers_dev: true`. Adapter 7 does not fill `main` automatically, so it must be set by hand.
 - Custom domains create their own DNS record; do not keep a hand-made CNAME alongside them.
 - `.wrangler/` and `.dev.vars` are git-ignored.
+- Worker secret `SPLITBILL_OCR_SECRET` (set via `bun x wrangler secret put`) is read by `/api/ocr` and must match the `x-ocr-secret` value in the n8n `OCR Auth` node. Local dev: `.dev.vars`.
 
 ## CI
 
-Connected to GitHub via Cloudflare Workers Builds: repo `MrMissx/split-bill`, production branch `master`, build `bun run build`, deploy `bun x wrangler deploy`, Previews off. Pushes to `master` auto-deploy. Connection was made with a user-owned token via `POST /accounts/{id}/builds/workers`.
+Connected to GitHub via Cloudflare Workers Builds: repo `MrMissx/split-bill`, production branch `master`, build `bun run build`, deploy `bun x wrangler deploy`. Previews are on: other branches build with `bun x wrangler preview` (needs `"previews": {}` in `wrangler.jsonc`). Pushes to `master` auto-deploy. Connection was made with a user-owned token via `POST /accounts/{id}/builds/workers`.
 
 ## Commands
 

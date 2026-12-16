@@ -3,49 +3,86 @@ import { writable, type Writable } from "svelte/store"
 type Maybe<T> = T | null | undefined
 
 export interface ItemSchema {
+	id: string
 	product: string
 	price: Maybe<number>
+	assignees: string[]
+}
+
+export interface PersonSchema {
+	id: string
+	name: string
 }
 
 export interface BillingSchema {
-	name: string
-	bills: ItemSchema[]
+	people: PersonSchema[]
+	items: ItemSchema[]
 }
 
-const billingState: Writable<BillingSchema[]> = writable([])
+const billingState: Writable<BillingSchema> = writable({ people: [], items: [] })
 
-export const biling = {
+const uid = () => crypto.randomUUID()
+
+export const billing = {
 	subscribe: billingState.subscribe,
 	set: billingState.set,
 	update: billingState.update,
-	addPayer: () => {
-		billingState.update((payers) => [
-			...payers,
-			{ name: "", bills: [{ product: "Item 1", price: null }] }
-		])
-	},
-	removePayer: (index: number) => {
-		billingState.update((payers) => {
-			const newPayers = [...payers]
-			newPayers.splice(index, 1)
-			return newPayers
-		})
+
+	addPerson: () => {
+		billingState.update((state) => ({
+			...state,
+			people: [...state.people, { id: uid(), name: "" }]
+		}))
 	},
 
-	addItem: (index: number) => {
-		billingState.update((payers) => {
-			const len = payers[index].bills.length
-			const newPayers = [...payers]
-			newPayers[index].bills.push({ product: `Item ${len + 1}`, price: null })
-			return newPayers
-		})
+	removePerson: (id: string) => {
+		billingState.update((state) => ({
+			people: state.people.filter((person) => person.id !== id),
+			items: state.items.map((item) => ({
+				...item,
+				assignees: item.assignees.filter((assignee) => assignee !== id)
+			}))
+		}))
 	},
 
-	removeItem: (payerIndex: number, billIndex: number) => {
-		billingState.update((payers) => {
-			const newPayers = [...payers]
-			newPayers[payerIndex].bills.splice(billIndex, 1)
-			return newPayers
-		})
+	addItem: () => {
+		billingState.update((state) => ({
+			...state,
+			items: [
+				...state.items,
+				{ id: uid(), product: `Item ${state.items.length + 1}`, price: null, assignees: [] }
+			]
+		}))
+	},
+
+	removeItem: (id: string) => {
+		billingState.update((state) => ({
+			...state,
+			items: state.items.filter((item) => item.id !== id)
+		}))
+	},
+
+	toggleAssignee: (itemId: string, personId: string) => {
+		billingState.update((state) => ({
+			...state,
+			items: state.items.map((item) =>
+				item.id === itemId
+					? {
+							...item,
+							assignees: item.assignees.includes(personId)
+								? item.assignees.filter((id) => id !== personId)
+								: [...item.assignees, personId]
+						}
+					: item
+			)
+		}))
+	},
+
+	/** OCR: replace items (fresh, unassigned), keep people. */
+	setItems: (items: { product: string; price: Maybe<number> }[]) => {
+		billingState.update((state) => ({
+			...state,
+			items: items.map((item) => ({ id: uid(), ...item, assignees: [] }))
+		}))
 	}
 }

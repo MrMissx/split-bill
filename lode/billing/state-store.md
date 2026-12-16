@@ -1,35 +1,39 @@
 # Billing State Store
 
-Single writable store in `src/lib/store.ts`, exported as `biling` (subscribe/set/update plus mutators).
+Single writable store in `src/lib/store.ts`, exported as `billing`. Shape: `{ people: PersonSchema[], items: ItemSchema[] }`.
 
 ```ts
-export const biling = {
-  subscribe, set, update,
-  addPayer: () => ...              // appends { name: "", bills: [{ product: "Item 1", price: null }] }
-  removePayer: (index) => ...      // splice
-  addItem: (index) => ...          // appends { product: "Item N", price: null }
-  removeItem: (payer, item) => ... // splice
+interface ItemSchema {
+	id: string
+	product: string
+	price: number | null
+	assignees: string[]
+}
+interface PersonSchema {
+	id: string
+	name: string
 }
 ```
 
+Mutators: `addPerson()`, `removePerson(id)`, `addItem()`, `removeItem(id)`, `toggleAssignee(itemId, personId)`, `setItems(items)` (OCR replace, keeps people), plus `subscribe/set/update`.
+
 ## Invariants
 
-- Each new payer starts with one item. UI blocks removing the last item.
-- Default item names are `Item <n>`, n = current length + 1. Names are not unique after removals.
-- Price `null` = unset.
-
-## Note
-
-`addItem` mutates the existing payer's `bills` in place, then returns a new outer array. Svelte reactivity fires because the outer array is new. Keep this in mind before moving to deep immutability.
+- `id` generated with `crypto.randomUUID()`.
+- `removePerson` also strips that id from every `item.assignees` — no dangling ids.
+- `setItems` replaces items with fresh unassigned ones and keeps existing people.
+- New items start with `product: "Item <n>"`, `price: null`, `assignees: []`.
+- Price `null` = unset, treated as 0 in math.
+- No persistence: refresh loses state (roadmap).
 
 ```mermaid
 sequenceDiagram
   participant UI as Page
-  participant S as biling
-  UI->>S: addPayer()
-  S-->>UI: store updates, new array
-  UI->>S: removeItem(i, j)
-  S-->>UI: store updates
+  participant S as billing
+  UI->>S: addPerson() / addItem()
+  UI->>S: toggleAssignee(itemId, personId)
+  UI->>S: removePerson(id)
+  S-->>UI: people updated, id stripped from assignees
 ```
 
 Related: [summary.md](summary.md), [split-calculation.md](split-calculation.md), [../practices.md](../practices.md).

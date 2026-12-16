@@ -1,7 +1,7 @@
 # Practices
 
 - Svelte 5 runes (`$state`, `$derived`, `$props`) in components. Store reads still use `$store` syntax in pages and Receipt.
-- Mutate billing state through `biling` methods. Exception: `bind:value={$biling[i]...}` writes straight into the store.
+- Mutate billing state through `billing` methods. Exception: `bind:value={$billing.items[i]...}` writes straight into the store.
 - Styling: Tailwind utility classes. Merge classes with `cn()` from `src/lib/utils.ts` (clsx + tailwind-merge).
 - UI is native Svelte + Tailwind: `src/lib/components/{Button,Input,Toast}`. No UI library (no bits-ui / shadcn-svelte). Import via aliases `@component/...`, `$lib/...`, `@layouts/...`. `Button` takes `variant` (`default`/`destructive`), `size` (`default`/`sm`/`icon`), `disabled`, `onclick`.
 - Each component folder has `Component.svelte` + `index.ts` barrel. Follow that for new components.
@@ -14,7 +14,7 @@
 
 ## Invariants
 
-- Store always holds an array of payers. A payer always has at least one item (UI disables delete when `bills.length === 1`).
+- Store holds `{ people, items }`. Items can exist with no people; an item is assignable to any number of people; `removePerson` cleans assignees. Receipt is only valid when every item has an assignee (`complete`).
 - Discount is always >= 0 in the store/input and subtracted once in `calculateTotals`; the receipt renders it as `-discount`. It is clamped to the subtotal.
 - Per-person totals always sum to grand total. See [billing/split-calculation.md](billing/split-calculation.md).
 
