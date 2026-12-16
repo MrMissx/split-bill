@@ -59,7 +59,6 @@
 				bind:this={receiptInput}
 				type="file"
 				accept="image/*"
-				capture="environment"
 				class="hidden"
 				onchange={handleReceipt}
 			/>
