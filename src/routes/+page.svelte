@@ -62,12 +62,12 @@
 					onclick={() => cameraInput?.click()}
 				>
 					<MdiCamera class="mr-2 h-4 w-4" />
-					{scanning ? "Scanning…" : "Take Photo"}
+					{scanning ? "Scanning…" : "Take Receipts"}
 				</Button>
 			{/if}
 			<Button disabled={scanning} onclick={() => galleryInput?.click()}>
 				<MdiImage class="mr-2 h-4 w-4" />
-				Upload Photo
+				Upload Receipts
 			</Button>
 			{#if mobile}
 				<input
