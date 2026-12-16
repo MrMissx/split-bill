@@ -37,7 +37,10 @@
 
 <Input class="mb-5" bind:value={title} placeholder="Input bill title" />
 {#if totals.complete}
-	<figure id="receipt" class="overflow-hidden rounded-lg border bg-white p-5 shadow-xl">
+	<figure
+		id="receipt"
+		class="receipt-print overflow-hidden rounded-lg border bg-white p-5 shadow-xl"
+	>
 		<h1 class="text-center text-3xl font-bold">{title || "Receipt"}</h1>
 		<p class="w-full text-center text-sm text-muted-foreground">
 			{String(time.getHours()).padStart(2, "0")}:{String(time.getMinutes()).padStart(2, "0")}
@@ -144,3 +147,27 @@
 		Assign all items to at least one person to see the receipt.
 	</div>
 {/if}
+
+<style>
+	.receipt-print {
+		animation: receipt-print 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+		transform-origin: top center;
+	}
+
+	@keyframes receipt-print {
+		from {
+			clip-path: inset(0 0 100% 0);
+			transform: translateY(-6px);
+		}
+		to {
+			clip-path: inset(0 0 0 0);
+			transform: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.receipt-print {
+			animation: none;
+		}
+	}
+</style>

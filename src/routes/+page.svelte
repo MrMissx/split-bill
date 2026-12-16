@@ -47,7 +47,11 @@
 >
 	<section class="w-full space-y-5">
 		<div class="flex w-full max-w-sm flex-wrap gap-2">
-			<Button disabled={scanning} onclick={() => receiptInput.click()}>
+			<Button
+				disabled={scanning}
+				class={scanning ? "animate-pulse" : ""}
+				onclick={() => receiptInput.click()}
+			>
 				<MdiCamera class="mr-2 h-4 w-4" />
 				{scanning ? "Scanning…" : "Scan Receipt"}
 			</Button>
@@ -61,10 +65,22 @@
 			/>
 		</div>
 
+		{#if scanning}
+			<div
+				class="relative flex h-24 w-full max-w-sm items-center justify-center overflow-hidden rounded-lg border border-dashed bg-muted/30"
+			>
+				<span class="scan-line" aria-hidden="true"></span>
+				<span class="text-sm text-muted-foreground">Reading receipt…</span>
+			</div>
+		{/if}
+
 		<div class="flex w-full max-w-sm flex-col gap-1.5">
 			<p class="text-sm font-medium text-muted-foreground">Items</p>
 			{#each $billing.items as item, i (item.id)}
-				<div class="flex items-center gap-1.5">
+				<div
+					class="item-enter flex items-center gap-1.5"
+					style="animation-delay: {Math.min(i, 8) * 70}ms"
+				>
 					<MdiBasket class="h-7 w-7 shrink-0" />
 					<div class="flex-grow space-y-1">
 						<Input
@@ -195,3 +211,49 @@
 		<Receipt {discount} {services} bind:title />
 	</section>
 </div>
+
+<style>
+	.scan-line {
+		position: absolute;
+		left: 0;
+		right: 0;
+		height: 2px;
+		background: linear-gradient(90deg, transparent, #ef4444, transparent);
+		box-shadow: 0 0 12px 2px rgb(239 68 68 / 0.5);
+		animation: scan-sweep 1.4s ease-in-out infinite alternate;
+	}
+
+	@keyframes scan-sweep {
+		from {
+			top: 8%;
+		}
+		to {
+			top: 88%;
+		}
+	}
+
+	.item-enter {
+		animation: item-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	@keyframes item-in {
+		from {
+			opacity: 0;
+			transform: translateY(-8px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.scan-line {
+			animation: none;
+			top: 50%;
+		}
+		.item-enter {
+			animation: none;
+		}
+	}
+</style>
