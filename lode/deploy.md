@@ -11,7 +11,7 @@ Target: Cloudflare Workers with Static Assets via `@sveltejs/adapter-cloudflare`
 
 ## CI
 
-Connected to GitHub via Cloudflare Workers Builds: repo `MrMissx/split-bill`, production branch `master`, build `bun run build`, deploy `bun x wrangler deploy`. Previews are on: other branches build with `bun x wrangler preview` (needs `"previews": {}` in `wrangler.jsonc`). Preview secrets are per Preview (not inherited from production): set `SPLITBILL_OCR_SECRET` on each branch preview or `/api/ocr` returns 500 (`bun x wrangler preview secret put SPLITBILL_OCR_SECRET --name <branch>`). Pushes to `master` auto-deploy. Connection was made with a user-owned token via `POST /accounts/{id}/builds/workers`.
+Connected to GitHub via Cloudflare Workers Builds: repo `MrMissx/split-bill`, production branch `master`, build `bun run build`, deploy `bun x wrangler deploy`. Previews are on: other branches build with `bun x wrangler preview` (needs `"previews": {}` in `wrangler.jsonc`). Preview secrets are per Preview, not inherited from production. `SPLITBILL_OCR_SECRET` is set on the **Preview base config** (`bun x wrangler preview base-config secret put SPLITBILL_OCR_SECRET`), so new branch previews inherit it; a preview without it returns 500 (`OCR is not configured`) from `/api/ocr`. Pushes to `master` auto-deploy. Connection was made with a user-owned token via `POST /accounts/{id}/builds/workers`.
 
 ## Commands
 
