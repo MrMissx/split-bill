@@ -37,6 +37,10 @@
 		scanning = true
 		try {
 			const parsed = receiptToBilling(await scanReceipt(file))
+			if (parsed.items.length === 0) {
+				toast.show("Receipt not detected. Try another photo.")
+				return
+			}
 			title = parsed.title
 			discount = parsed.discount || undefined
 			services = parsed.service || undefined
