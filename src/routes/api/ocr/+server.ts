@@ -8,40 +8,37 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const secret = platform?.env?.SPLITBILL_OCR_SECRET
 	if (!secret) return json({ error: "OCR is not configured" }, { status: 500 })
 
-	const input = await request.formData().catch(() => null)
-	const file = input?.get("data")
-	if (!(file instanceof File) || !file.type.startsWith("image/") || file.size > MAX_BYTES) {
-		return json({ error: "Expected an image file up to 10MB in field 'data'" }, { status: 400 })
+	// Buffer the multipart body: workerd locks File streams from request.formData(),
+	// and a one-time stream body cannot be re-sent if fetch has to follow a redirect.
+	const contentType = request.headers.get("content-type") ?? ""
+	if (!contentType.startsWith("multipart/form-data")) {
+		return json(
+			{ error: "Expected multipart/form-data with an image in field 'data'" },
+			{ status: 400 }
+		)
 	}
-
-	const body = new FormData()
-	body.append("data", file, file.name || "receipt.jpg")
+	const length = Number(request.headers.get("content-length") ?? 0)
+	if (length > MAX_BYTES) return json({ error: "Image must be 10MB or smaller" }, { status: 413 })
+	const body = await request.arrayBuffer()
 
 	let upstream: Response
 	try {
 		upstream = await fetch(WEBHOOK, {
 			method: "POST",
-			headers: { "x-ocr-secret": secret },
+			headers: { "x-ocr-secret": secret, "content-type": contentType },
 			body
 		})
 	} catch (error) {
-		console.error("ocr fetch failed", error)
-		return json({ error: `OCR upstream unreachable: ${error}` }, { status: 502 })
+		return json({ error: `OCR fetch error: ${error}` }, { status: 502 })
 	}
-	if (!upstream.ok)
+	if (!upstream.ok) {
 		return json({ error: `OCR upstream failed: ${upstream.status}` }, { status: 502 })
+	}
 
+	const text = await upstream.text()
 	try {
-		return json(await upstream.json())
-	} catch (error) {
-		const text = await upstream
-			.clone()
-			.text()
-			.catch(() => "")
-		console.error("ocr parse failed", error)
-		return json(
-			{ error: `OCR bad response: ${error}`, status: upstream.status, body: text.slice(0, 300) },
-			{ status: 502 }
-		)
+		return json(JSON.parse(text))
+	} catch {
+		return json({ error: "OCR bad response" }, { status: 502 })
 	}
 }

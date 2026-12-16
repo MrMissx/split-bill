@@ -11,6 +11,8 @@
 5. `receiptToBilling()` maps: `payment_to` -> title, `items[].total_price` (fallback `unit_price * quantity`) -> item price, `tax` -> service fee, `discount` -> discount.
 6. `billing.setItems()` replaces items (fresh, **unassigned**) and keeps people. Assign items afterwards; receipt stays blocked until every item has an assignee.
 
+The n8n hostname sits behind Cloudflare Access, so a plain Worker subrequest gets the Access sign-in page. `/webhook/*` must be bypassed for the Worker (or the Worker must send a CF Access service token).
+
 The secret is a Worker secret (`SPLITBILL_OCR_SECRET`, set with `bun x wrangler secret put`); local dev reads `.dev.vars` (git-ignored). Never prefix it with `VITE_` or import it into client code. In the n8n workflow the same value is a literal on the `OCR Auth` IF node (`{{ $json.headers['x-ocr-secret'] }}`), next to `Webhook` and `OCR Unauthorized` (Respond to Webhook 401). OCR takes ~30s; the button is disabled and reads "Scanning…" meanwhile.
 
 ```mermaid
