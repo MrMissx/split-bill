@@ -1,12 +1,12 @@
 import { json } from "@sveltejs/kit"
 import type { RequestHandler } from "./$types"
 
-const WEBHOOK = "https://n8n.mrmisslab.my.id/webhook/31570c57-11c2-42b7-b0d7-0ab6be81871c"
 const MAX_BYTES = 10 * 1024 * 1024
 
 export const POST: RequestHandler = async ({ request, platform }) => {
 	const secret = platform?.env?.SPLITBILL_OCR_SECRET
-	if (!secret) return json({ error: "OCR is not configured" }, { status: 500 })
+	const webhook = platform?.env?.SPLITBILL_OCR_WEBHOOK
+	if (!secret || !webhook) return json({ error: "OCR is not configured" }, { status: 500 })
 
 	// Buffer the multipart body: workerd locks File streams from request.formData(),
 	// and a one-time stream body cannot be re-sent if fetch has to follow a redirect.
@@ -23,7 +23,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
 	let upstream: Response
 	try {
-		upstream = await fetch(WEBHOOK, {
+		upstream = await fetch(webhook, {
 			method: "POST",
 			headers: { "x-ocr-secret": secret, "content-type": contentType },
 			body

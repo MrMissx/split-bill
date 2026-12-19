@@ -6,14 +6,14 @@
 
 1. Two buttons: **Take Receipts** opens a hidden `<input type="file" accept="image/*" capture="environment">` (camera on mobile), **Upload Receipts** opens a hidden `<input type="file" accept="image/*">` without `capture` (gallery/file picker). Both feed the same `handleReceipt`. Take Receipts (and its input) only renders when `matchMedia("(pointer: coarse)").matches` — coarse pointers get camera + gallery, desktop only sees Upload Receipts.
 2. `scanReceipt()` in `lib/receipt-ocr.ts` downscales to max 1600px edge, encodes JPEG q0.85, posts `multipart/form-data` field `data` to same-origin **`/api/ocr`**.
-3. `src/routes/api/ocr/+server.ts` validates the image (<=10MB), reads `SPLITBILL_OCR_SECRET` from `platform.env`, forwards the form to the n8n webhook with header `x-ocr-secret`.
+3. `src/routes/api/ocr/+server.ts` validates the image (<=10MB), reads `SPLITBILL_OCR_SECRET` and `SPLITBILL_OCR_WEBHOOK` from `platform.env`, forwards the form to the n8n webhook URL with header `x-ocr-secret`. Missing either env var → `500 {"error":"OCR is not configured"}`.
 4. n8n **OCR Auth** node checks the header; wrong/missing → `401 {"error":"unauthorized"}`, right → vision model + structured output parser → JSON: `payment_to`, `currency`, `items[{name, quantity, unit_price, total_price}]`, `subtotal`, `fees[{name, amount}]`, `discount`, `total_amount`. The model keeps each printed charge line as its own fee (Tax/PB1, Service Fee, Order Fee, Delivery Fee, Packaging, Admin Fee, Rounding) and never merges them.
 5. `receiptToBilling()` maps: `payment_to` -> title, `items[].total_price` (fallback `unit_price * quantity`) -> item price, `fees[]` -> itemized fee list (legacy `tax` scalar becomes one `Tax` fee), `discount` -> discount, and `service` = sum of fees. If the model finds no items (non-receipt photo), the page shows "Receipt not detected. Try another photo." and leaves state untouched.
 6. `billing.setItems()` replaces items (fresh, **unassigned**) and keeps people. Assign items afterwards; receipt stays blocked until every item has an assignee.
 
 n8n sits behind Cloudflare Access (`*.mrmisslab.my.id`, bypass only for known server IPs), which challenges Worker subrequests. A dedicated Access app **SplitBill OCR Webhook** on `n8n.mrmisslab.my.id/webhook` with a Bypass/Everyone policy lets the Worker reach the webhook; the workflow's `x-ocr-secret` check remains the real auth.
 
-The secret is a Worker secret (`SPLITBILL_OCR_SECRET`, set with `bun x wrangler secret put`); local dev reads `.dev.vars` (git-ignored). Never prefix it with `VITE_` or import it into client code. In the n8n workflow the same value is a literal on the `OCR Auth` IF node (`{{ $json.headers['x-ocr-secret'] }}`), next to `Webhook` and `OCR Unauthorized` (Respond to Webhook 401). OCR takes ~30s; the button is disabled and reads "Scanning…" meanwhile.
+The secret and the webhook URL are Worker secrets (`SPLITBILL_OCR_SECRET`, `SPLITBILL_OCR_WEBHOOK`, set with `bun x wrangler secret put`); local dev reads `.dev.vars` (git-ignored). The webhook URL is never committed — rotating it means updating the `Webhook` node path in n8n and the Worker secret. Never prefix either with `VITE_` or import them into client code. In the n8n workflow the same secret value is a literal on the `OCR Auth` IF node (`{{ $json.headers['x-ocr-secret'] }}`), next to `Webhook` and `OCR Unauthorized` (Respond to Webhook 401). OCR takes ~30s; the button is disabled and reads "Scanning…" meanwhile.
 
 ```mermaid
 sequenceDiagram
@@ -35,6 +35,6 @@ sequenceDiagram
 
 ## Editing the workflow
 
-The prompt and JSON schema live in n8n (`AI Agent` system message + `Structured Output Parser`). Field names returned there are consumed by `receiptToBilling`; renaming a field on either side breaks the mapping. Keep the webhook field name `data` and the `x-ocr-secret` header name unless `scanReceipt` / `+server.ts` / the IF node change together. Rotating the secret means updating three places: `.dev.vars`, `wrangler secret put`, and the `OCR Auth` node.
+The prompt and JSON schema live in n8n (`AI Agent` system message + `Structured Output Parser`). Field names returned there are consumed by `receiptToBilling`; renaming a field on either side breaks the mapping. Keep the webhook field name `data` and the `x-ocr-secret` header name unless `scanReceipt` / `+server.ts` / the IF node change together. Rotating the secret means updating three places: `.dev.vars`, `wrangler secret put`, and the `OCR Auth` node; rotating the webhook URL means the n8n `Webhook` node path plus `SPLITBILL_OCR_WEBHOOK` in `.dev.vars` and Worker secrets (prod + Preview base config).
 
 Related: [summary.md](summary.md), [../billing/summary.md](../billing/summary.md).
