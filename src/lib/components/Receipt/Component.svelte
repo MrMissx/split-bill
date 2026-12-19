@@ -70,10 +70,12 @@
 							<td class="text-right">{IdrFormat.format(Math.abs(fee.amount ?? 0))}</td>
 						</tr>
 					{/each}
-					<tr>
-						<td class="text-left">Discounts 🎉</td>
-						<td class="text-right text-green-600">{IdrFormat.format(-totals.discount || 0)}</td>
-					</tr>
+					{#if totals.discount > 0}
+						<tr>
+							<td class="text-left">Discounts 🎉</td>
+							<td class="text-right text-green-600">{IdrFormat.format(-totals.discount || 0)}</td>
+						</tr>
+					{/if}
 				</tbody>
 			</table>
 
@@ -118,10 +120,12 @@
 								<td class="text-left">Fees</td>
 								<td class="text-right">{IdrFormat.format(people.service)}</td>
 							</tr>
-							<tr class="text-sm text-muted-foreground">
-								<td class="text-left">Discount</td>
-								<td class="text-right text-green-600">{IdrFormat.format(people.discount)}</td>
-							</tr>
+							{#if people.discount !== 0}
+								<tr class="text-sm text-muted-foreground">
+									<td class="text-left">Discount</td>
+									<td class="text-right text-green-600">{IdrFormat.format(people.discount)}</td>
+								</tr>
+							{/if}
 						</tbody>
 					</table>
 					{#if id !== totals.people.length - 1}
