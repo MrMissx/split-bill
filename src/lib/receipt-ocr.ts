@@ -8,11 +8,17 @@ export interface ReceiptItem {
 	total_price?: number
 }
 
+export interface ReceiptFee {
+	name?: string
+	amount?: number
+}
+
 export interface ReceiptData {
 	payment_to?: string
 	currency?: string
 	items?: ReceiptItem[]
-	tax?: number
+	fees?: ReceiptFee[]
+	tax?: number // legacy single-fee field, still accepted
 	discount?: number
 	total_amount?: number
 }
@@ -48,18 +54,31 @@ export async function scanReceipt(file: File): Promise<ReceiptData> {
 export interface ParsedReceipt {
 	title: string
 	discount: number
+	fees: { name: string; amount: number }[]
 	service: number
 	items: { product: string; price: number }[]
 }
 
-// ponytail: tax is folded into the app's single service-fee field, and all receipt
-// items land on one payer. Add split-by-item support when someone asks for it.
-export const receiptToBilling = (data: ReceiptData): ParsedReceipt => ({
-	title: data.payment_to?.trim() ?? "",
-	discount: Math.abs(data.discount ?? 0),
-	service: Math.abs(data.tax ?? 0),
-	items: (data.items ?? []).map((item) => ({
-		product: item.name,
-		price: item.total_price ?? (item.unit_price ?? 0) * (item.quantity ?? 1)
-	}))
-})
+const readFees = (data: ReceiptData): { name: string; amount: number }[] => {
+	const fees = (data.fees ?? [])
+		.map((fee) => ({ name: fee.name?.trim() || "Fee", amount: Math.abs(fee.amount ?? 0) }))
+		.filter((fee) => fee.amount > 0)
+	if (fees.length > 0) return fees
+	// ponytail: legacy tax-only payloads; drop when no old OCR responses remain.
+	const tax = Math.abs(data.tax ?? 0)
+	return tax > 0 ? [{ name: "Tax", amount: tax }] : []
+}
+
+export const receiptToBilling = (data: ReceiptData): ParsedReceipt => {
+	const fees = readFees(data)
+	return {
+		title: data.payment_to?.trim() ?? "",
+		discount: Math.abs(data.discount ?? 0),
+		fees,
+		service: fees.reduce((acc, fee) => acc + fee.amount, 0),
+		items: (data.items ?? []).map((item) => ({
+			product: item.name,
+			price: item.total_price ?? (item.unit_price ?? 0) * (item.quantity ?? 1)
+		}))
+	}
+}

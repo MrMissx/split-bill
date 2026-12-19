@@ -8,10 +8,12 @@
 	interface Props {
 		discount: number | undefined
 		services: number | undefined
+		fees?: { name: string; amount?: number }[]
 		title?: string
 	}
 
-	let { discount, services, title = $bindable("") }: Props = $props()
+	let { discount, services, fees = [], title = $bindable("") }: Props = $props()
+	let filledFees = $derived(fees.filter((fee) => (fee.amount ?? 0) > 0))
 	let time = $state(new Date())
 
 	onMount(() => {
@@ -62,14 +64,18 @@
 						<td class="text-left">Subtotal</td>
 						<td class="text-right">{IdrFormat.format(totals.subtotal)}</td>
 					</tr>
-					<tr>
-						<td class="text-left">Service Fee</td>
-						<td class="text-right">{IdrFormat.format(totals.service)}</td>
-					</tr>
-					<tr>
-						<td class="text-left">Discounts 🎉</td>
-						<td class="text-right text-green-600">{IdrFormat.format(-totals.discount || 0)}</td>
-					</tr>
+					{#each filledFees as fee}
+						<tr>
+							<td class="text-left">{fee.name || "Fee"}</td>
+							<td class="text-right">{IdrFormat.format(Math.abs(fee.amount ?? 0))}</td>
+						</tr>
+					{/each}
+					{#if totals.discount > 0}
+						<tr>
+							<td class="text-left">Discounts 🎉</td>
+							<td class="text-right text-green-600">{IdrFormat.format(-totals.discount || 0)}</td>
+						</tr>
+					{/if}
 				</tbody>
 			</table>
 
@@ -111,13 +117,15 @@
 								<td class="text-right">{IdrFormat.format(people.subTotal)}</td>
 							</tr>
 							<tr class="text-sm text-muted-foreground">
-								<td class="text-left">Service</td>
+								<td class="text-left">Fees</td>
 								<td class="text-right">{IdrFormat.format(people.service)}</td>
 							</tr>
-							<tr class="text-sm text-muted-foreground">
-								<td class="text-left">Discount</td>
-								<td class="text-right text-green-600">{IdrFormat.format(people.discount)}</td>
-							</tr>
+							{#if people.discount !== 0}
+								<tr class="text-sm text-muted-foreground">
+									<td class="text-left">Discount</td>
+									<td class="text-right text-green-600">{IdrFormat.format(people.discount)}</td>
+								</tr>
+							{/if}
 						</tbody>
 					</table>
 					{#if id !== totals.people.length - 1}
