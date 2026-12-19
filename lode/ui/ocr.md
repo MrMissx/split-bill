@@ -1,14 +1,14 @@
 # Receipt OCR
 
-"Scan Receipt" in `+page.svelte` takes a receipt photo and fills the items list (title, discount, service fee = receipt tax). It calls our own server route, which calls the n8n workflow **Receipt OCR** (`GujWA2yCL5wCS6xr`) with a shared secret — the webhook is never called from the browser.
+"Scan Receipt" in `+page.svelte` takes a receipt photo and fills the items list plus itemized fees list (title, discount, fees, items). It calls our own server route, which calls the n8n workflow **Receipt OCR** (`GujWA2yCL5wCS6xr`) with a shared secret — the webhook is never called from the browser.
 
 ## Flow
 
 1. Two buttons: **Take Receipts** opens a hidden `<input type="file" accept="image/*" capture="environment">` (camera on mobile), **Upload Receipts** opens a hidden `<input type="file" accept="image/*">` without `capture` (gallery/file picker). Both feed the same `handleReceipt`. Take Receipts (and its input) only renders when `matchMedia("(pointer: coarse)").matches` — coarse pointers get camera + gallery, desktop only sees Upload Receipts.
 2. `scanReceipt()` in `lib/receipt-ocr.ts` downscales to max 1600px edge, encodes JPEG q0.85, posts `multipart/form-data` field `data` to same-origin **`/api/ocr`**.
 3. `src/routes/api/ocr/+server.ts` validates the image (<=10MB), reads `SPLITBILL_OCR_SECRET` from `platform.env`, forwards the form to the n8n webhook with header `x-ocr-secret`.
-4. n8n **OCR Auth** node checks the header; wrong/missing → `401 {"error":"unauthorized"}`, right → vision model + structured output parser → JSON: `payment_to`, `currency`, `items[{name, quantity, unit_price, total_price}]`, `subtotal`, `tax`, `discount`, `total_amount`.
-5. `receiptToBilling()` maps: `payment_to` -> title, `items[].total_price` (fallback `unit_price * quantity`) -> item price, `tax` -> service fee, `discount` -> discount. If the model finds no items (non-receipt photo), the page shows "Receipt not detected. Try another photo." and leaves state untouched.
+4. n8n **OCR Auth** node checks the header; wrong/missing → `401 {"error":"unauthorized"}`, right → vision model + structured output parser → JSON: `payment_to`, `currency`, `items[{name, quantity, unit_price, total_price}]`, `subtotal`, `fees[{name, amount}]`, `discount`, `total_amount`. The model keeps each printed charge line as its own fee (Tax/PB1, Service Fee, Order Fee, Delivery Fee, Packaging, Admin Fee, Rounding) and never merges them.
+5. `receiptToBilling()` maps: `payment_to` -> title, `items[].total_price` (fallback `unit_price * quantity`) -> item price, `fees[]` -> itemized fee list (legacy `tax` scalar becomes one `Tax` fee), `discount` -> discount, and `service` = sum of fees. If the model finds no items (non-receipt photo), the page shows "Receipt not detected. Try another photo." and leaves state untouched.
 6. `billing.setItems()` replaces items (fresh, **unassigned**) and keeps people. Assign items afterwards; receipt stays blocked until every item has an assignee.
 
 n8n sits behind Cloudflare Access (`*.mrmisslab.my.id`, bypass only for known server IPs), which challenges Worker subrequests. A dedicated Access app **SplitBill OCR Webhook** on `n8n.mrmisslab.my.id/webhook` with a Bypass/Everyone policy lets the Worker reach the webhook; the workflow's `x-ocr-secret` check remains the real auth.

@@ -9,7 +9,7 @@ Components:
 - `lib/components/Button`, `Input`, `Toast`: local native components (`Component.svelte` + `index.ts`). Toast state lives in `lib/toast.svelte.ts`.
 - `lib/layouts/Header`, `lib/layouts/Footer`.
 
-Editor flow: Items (name, price) -> People -> Assign chips per item (toggle, multi-assign) -> discount/service. Receipt is blocked (placeholder, no Copy Bill) until every item has at least one assignee. Page-local state: `discount`, `services`, `title` are `$state` in +page.svelte; passed/bound to Receipt. Scan Receipt fills items/discount/service/title from OCR ([ocr.md](ocr.md)). Numeric inputs carry `min={0}`, and `calculateTotals` clamps again so a pasted or typed negative still cannot produce a negative receipt.
+Editor flow: Items (name, price) -> People -> Assign chips per item (toggle, multi-assign) -> discount + itemized fees (name + amount per row, Add Fee / delete). Receipt is blocked (placeholder, no Copy Bill) until every item has at least one assignee. Page-local state: `discount`, `fees`, `title` are `$state` in +page.svelte; `serviceTotal` is `$derived` from the fees sum and passed to Receipt alongside `fees` for per-fee lines. Scan Receipt fills items/discount/fees/title from OCR ([ocr.md](ocr.md)). Numeric inputs carry `min={0}`, and `calculateTotals` clamps again so a pasted or typed negative still cannot produce a negative receipt.
 
 ```mermaid
 graph TD

@@ -6,7 +6,7 @@
 - Bills (field) - a payer's list of items. Not a separate invoice. Prefer "items" in prose.
 - Price - item amount in IDR. `null` = unset, treated as 0 in math.
 - Subtotal - sum of all item prices across all payers, before fee and discount.
-- Service Fee - extra charge added to grand total (`services`), split proportionally.
+- Fees - itemized extra charges (`fees[{ name, amount }]`); total is `services` passed to `calculateTotals`, split proportionally. Receipt shows each fee line on top and the per-person sum as "Fees".
 - Discount - user types a positive number; used as negative (`trueDiscount = -abs(discount)`).
 - Grand Total - `subtotal + services + trueDiscount`.
 - Share - person's `subTotal / subtotal`. Ratio used to split fee, discount, grand total. Item shares come from splitting each item evenly among its assignees.

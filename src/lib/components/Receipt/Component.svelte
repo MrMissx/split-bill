@@ -8,10 +8,11 @@
 	interface Props {
 		discount: number | undefined
 		services: number | undefined
+		fees?: { name: string; amount?: number }[]
 		title?: string
 	}
 
-	let { discount, services, title = $bindable("") }: Props = $props()
+	let { discount, services, fees = [], title = $bindable("") }: Props = $props()
 	let time = $state(new Date())
 
 	onMount(() => {
@@ -62,10 +63,12 @@
 						<td class="text-left">Subtotal</td>
 						<td class="text-right">{IdrFormat.format(totals.subtotal)}</td>
 					</tr>
-					<tr>
-						<td class="text-left">Service Fee</td>
-						<td class="text-right">{IdrFormat.format(totals.service)}</td>
-					</tr>
+					{#each fees as fee}
+						<tr>
+							<td class="text-left">{fee.name || "Fee"}</td>
+							<td class="text-right">{IdrFormat.format(Math.abs(fee.amount ?? 0))}</td>
+						</tr>
+					{/each}
 					<tr>
 						<td class="text-left">Discounts 🎉</td>
 						<td class="text-right text-green-600">{IdrFormat.format(-totals.discount || 0)}</td>
@@ -111,7 +114,7 @@
 								<td class="text-right">{IdrFormat.format(people.subTotal)}</td>
 							</tr>
 							<tr class="text-sm text-muted-foreground">
-								<td class="text-left">Service</td>
+								<td class="text-left">Fees</td>
 								<td class="text-right">{IdrFormat.format(people.service)}</td>
 							</tr>
 							<tr class="text-sm text-muted-foreground">

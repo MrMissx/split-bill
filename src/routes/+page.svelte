@@ -18,7 +18,8 @@
 	import { onMount } from "svelte"
 
 	let discount: number | undefined = $state()
-	let services: number | undefined = $state()
+	let fees = $state<{ name: string; amount: number | undefined }[]>([])
+	let serviceTotal = $derived(fees.reduce((acc, fee) => acc + Math.abs(fee.amount ?? 0), 0))
 	let title = $state("")
 	let scanning = $state(false)
 	let cameraInput = $state<HTMLInputElement>()
@@ -43,7 +44,7 @@
 			}
 			title = parsed.title
 			discount = parsed.discount || undefined
-			services = parsed.service || undefined
+			fees = parsed.fees
 			billing.setItems(parsed.items)
 			toast.show("Receipt scanned")
 		} catch {
@@ -222,20 +223,40 @@
 					bind:value={discount}
 				/>
 			</div>
-			<div class="flex items-center gap-3">
-				<MdiDeliveryDining class="h-8 w-8" />
-				<Input
-					type="number"
-					startAdornment="Rp."
-					id="services"
-					placeholder="Services Fee"
-					bind:value={services}
-				/>
+			<div class="flex flex-col gap-1.5">
+				<div class="flex items-center gap-3">
+					<MdiDeliveryDining class="h-8 w-8" />
+					<p class="text-sm font-medium text-muted-foreground">Fees</p>
+				</div>
+				{#each fees as fee}
+					<div class="flex items-center gap-1.5">
+						<Input type="text" placeholder="Tax / Service Fee / Order Fee" bind:value={fee.name} />
+						<Input
+							class="w-32 shrink-0"
+							type="number"
+							startAdornment="Rp."
+							min={0}
+							placeholder="Amount"
+							bind:value={fee.amount}
+						/>
+						<Button
+							variant="destructive"
+							size="icon"
+							onclick={() => fees.splice(fees.indexOf(fee), 1)}
+						>
+							<MdiTrashCanOutline class="h-4 w-4" />
+						</Button>
+					</div>
+				{/each}
+				<Button size="sm" class="w-full" onclick={() => fees.push({ name: "", amount: undefined })}>
+					<MdiAdd class="h-4 w-4" />
+					Add Fee
+				</Button>
 			</div>
 		</div>
 	</section>
 	<section class="w-full md:px-5">
-		<Receipt {discount} {services} bind:title />
+		<Receipt {discount} services={serviceTotal} {fees} bind:title />
 	</section>
 </div>
 
