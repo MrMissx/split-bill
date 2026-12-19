@@ -47,6 +47,7 @@ export async function scanReceipt(file: File): Promise<ReceiptData> {
 	body.append("data", await toBlob(file), "receipt.jpg")
 
 	const response = await fetch(OCR_ENDPOINT, { method: "POST", body })
+	if (response.status === 429) throw new Error("Too many scans. Try again in a minute.")
 	if (!response.ok) throw new Error(`OCR failed: ${response.status}`)
 	return response.json()
 }
