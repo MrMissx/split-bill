@@ -13,7 +13,7 @@
 	}
 
 	let { discount, services, fees = [], title = $bindable("") }: Props = $props()
-	let filledFees = $derived(fees.filter((fee) => (fee.name ?? "").trim() || (fee.amount ?? 0) > 0))
+	let filledFees = $derived(fees.filter((fee) => (fee.amount ?? 0) > 0))
 	let time = $state(new Date())
 
 	onMount(() => {

@@ -19,7 +19,7 @@
 
 	let discount: number | undefined = $state()
 	let fees = $state<{ name: string; amount: number | undefined }[]>([
-		{ name: "", amount: undefined }
+		{ name: "Fee", amount: undefined }
 	])
 	let serviceTotal = $derived(fees.reduce((acc, fee) => acc + Math.abs(fee.amount ?? 0), 0))
 	let title = $state("")
@@ -46,7 +46,7 @@
 			}
 			title = parsed.title
 			discount = parsed.discount || undefined
-			fees = parsed.fees.length > 0 ? parsed.fees : [{ name: "", amount: undefined }]
+			fees = parsed.fees.length > 0 ? parsed.fees : [{ name: "Fee", amount: undefined }]
 			billing.setItems(parsed.items)
 			toast.show("Receipt scanned")
 		} catch {
@@ -252,7 +252,11 @@
 						{/if}
 					</div>
 				{/each}
-				<Button size="sm" class="w-full" onclick={() => fees.push({ name: "", amount: undefined })}>
+				<Button
+					size="sm"
+					class="w-full"
+					onclick={() => fees.push({ name: "Fee", amount: undefined })}
+				>
 					<MdiAdd class="h-4 w-4" />
 					Add Fee
 				</Button>
