@@ -9,6 +9,7 @@ declare global {
 		interface Platform {
 			env: {
 				SPLITBILL_OCR_SECRET?: string
+				SPLITBILL_OCR_WEBHOOK?: string
 			}
 		}
 	}
