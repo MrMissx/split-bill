@@ -13,6 +13,7 @@
 	}
 
 	let { discount, services, fees = [], title = $bindable("") }: Props = $props()
+	let filledFees = $derived(fees.filter((fee) => (fee.name ?? "").trim() || (fee.amount ?? 0) > 0))
 	let time = $state(new Date())
 
 	onMount(() => {
@@ -63,7 +64,7 @@
 						<td class="text-left">Subtotal</td>
 						<td class="text-right">{IdrFormat.format(totals.subtotal)}</td>
 					</tr>
-					{#each fees as fee}
+					{#each filledFees as fee}
 						<tr>
 							<td class="text-left">{fee.name || "Fee"}</td>
 							<td class="text-right">{IdrFormat.format(Math.abs(fee.amount ?? 0))}</td>

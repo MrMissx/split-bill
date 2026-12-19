@@ -18,7 +18,9 @@
 	import { onMount } from "svelte"
 
 	let discount: number | undefined = $state()
-	let fees = $state<{ name: string; amount: number | undefined }[]>([])
+	let fees = $state<{ name: string; amount: number | undefined }[]>([
+		{ name: "", amount: undefined }
+	])
 	let serviceTotal = $derived(fees.reduce((acc, fee) => acc + Math.abs(fee.amount ?? 0), 0))
 	let title = $state("")
 	let scanning = $state(false)
@@ -44,7 +46,7 @@
 			}
 			title = parsed.title
 			discount = parsed.discount || undefined
-			fees = parsed.fees
+			fees = parsed.fees.length > 0 ? parsed.fees : [{ name: "", amount: undefined }]
 			billing.setItems(parsed.items)
 			toast.show("Receipt scanned")
 		} catch {
@@ -239,13 +241,15 @@
 							placeholder="Amount"
 							bind:value={fee.amount}
 						/>
-						<Button
-							variant="destructive"
-							size="icon"
-							onclick={() => fees.splice(fees.indexOf(fee), 1)}
-						>
-							<MdiTrashCanOutline class="h-4 w-4" />
-						</Button>
+						{#if fees.length > 1}
+							<Button
+								variant="destructive"
+								size="icon"
+								onclick={() => fees.splice(fees.indexOf(fee), 1)}
+							>
+								<MdiTrashCanOutline class="h-4 w-4" />
+							</Button>
+						{/if}
 					</div>
 				{/each}
 				<Button size="sm" class="w-full" onclick={() => fees.push({ name: "", amount: undefined })}>
