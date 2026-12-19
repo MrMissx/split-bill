@@ -49,8 +49,12 @@
 			fees = parsed.fees.length > 0 ? parsed.fees : [{ name: "Fee", amount: undefined }]
 			billing.setItems(parsed.items)
 			toast.show("Receipt scanned")
-		} catch {
-			toast.show("Failed to scan receipt")
+		} catch (error) {
+			toast.show(
+				error instanceof Error && error.message.startsWith("Too many")
+					? error.message
+					: "Failed to scan receipt"
+			)
 		} finally {
 			scanning = false
 		}

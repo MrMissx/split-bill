@@ -1,0 +1,9 @@
+{
+	"name": "split-bill-rate-limiter",
+	"main": "index.js",
+	"compatibility_date": "2026-12-15",
+	"durable_objects": {
+		"bindings": [{ "name": "LIMITER", "class_name": "RateLimiter" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RateLimiter"] }]
+}

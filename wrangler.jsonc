@@ -12,5 +12,14 @@
 	"observability": {
 		"enabled": true
 	},
-	"previews": {}
+	"previews": {},
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "OCR_RATE_LIMIT",
+				"class_name": "RateLimiter",
+				"script_name": "split-bill-rate-limiter"
+			}
+		]
+	}
 }
